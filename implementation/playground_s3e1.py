@@ -23,7 +23,7 @@ import json
 
 import futs
 from sandbox import Sandbox
-from llm import GeminiLLM
+from llm import LLM, ClaudeLLM, GeminiLLM
 
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data/playground-series-s3e1")
@@ -64,7 +64,7 @@ class PlaygroundProblem(futs.Problem):
     pass
 
 class PlaygroundGenerator:
-    def __init__(self, llm: GeminiLLM):
+    def __init__(self, llm: LLM):
         self.llm = llm
 
     def __call__(self, problem: futs.Problem, parent_solution: futs.Solution, parent_score: float) -> futs.Solution:
@@ -186,15 +186,20 @@ def wrapper(unused_arg):
             return float('-inf')
 
 def run_experiment(iterations=10):
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        print("Set GEMINI_API_KEY")
+    # Prefere Claude (ANTHROPIC_API_KEY); cai pro Gemini se so GEMINI_API_KEY.
+    anthropic_key = os.environ.get("ANTHROPIC_API_KEY")
+    gemini_key = os.environ.get("GEMINI_API_KEY")
+    if anthropic_key:
+        llm = ClaudeLLM(anthropic_key)
+    elif gemini_key:
+        llm = GeminiLLM(gemini_key)
+    else:
+        print("Set ANTHROPIC_API_KEY (ou GEMINI_API_KEY)")
         return
 
     # Prepare data first
     y_val = prepare_data()
 
-    llm = GeminiLLM(api_key)
     sandbox = Sandbox(timeout_seconds=60) # Give it time to train
     
     problem = PlaygroundProblem("Improve the regression model for the California Housing dataset.")
